@@ -222,6 +222,9 @@ type FlagExporterProperties struct {
 	// using -isystem for this module and any module that links against this module.
 	Export_system_include_dirs []string `android:"arch_variant,variant_prepend"`
 
+	// list of plain cc flags to be used for any module that links against this module.
+	Export_cflags proptools.Configurable[[]string] `android:"arch_variant"`
+
 	Target struct {
 		Vendor, Product struct {
 			// list of exported include directories, like
@@ -833,6 +836,10 @@ func (f *flagExporter) exportIncludes(ctx ModuleContext) {
 	for _, dir := range expSystemIncludes {
 		f.reexportDeps(config.CCIncludeDirPhony(ctx, dir.String()))
 	}
+}
+
+func (f *flagExporter) exportExtraFlags(ctx ModuleContext) {
+	f.flags = append(f.flags, f.Properties.Export_cflags.GetOrDefault(ctx, nil)...)
 }
 
 // exportIncludesAsSystem registers the include directories and system include directories to be
@@ -2409,6 +2416,7 @@ func (library *libraryDecorator) link(ctx ModuleContext,
 
 	// Export include paths and flags to be propagated up the tree.
 	library.exportIncludes(ctx)
+	library.exportExtraFlags(ctx)
 	library.reexportDirs(deps.ReexportedDirs...)
 	library.reexportSystemDirs(deps.ReexportedSystemDirs...)
 	library.reexportFlags(deps.ReexportedFlags...)
